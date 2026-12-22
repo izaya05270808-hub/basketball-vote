@@ -50,7 +50,7 @@ return '<div style="margin:12px 0"><div style="font-size:19px;font-weight:700">'
 return '<span style="display:inline-block;background:#f0f0f0;border-radius:999px;padding:7px 14px;margin:3px;font-size:17px">'+esc(name)+'</span>';}).join(""):'<span style="color:#999">まだいません</span>')+'</div></div>';}).join("");}}
 function call(action,result){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},
 body:JSON.stringify({action:action,date:DATE,result:result||"",delta:window._delta||0,external:state?state.external:0,externalBreakdown:state?state.externalBreakdown:[],idToken:idToken})})
-.then(function(r){return r.json();}).then(function(d){if(d.error)throw new Error(d.error);state=d;render();});}
+.then(function(r){return r.json();}).then(function(d){if(d.error)throw new Error(d.error);var keepMine=state&&state.mine;state=d;if(keepMine&&!state.mine){state.mine=keepMine;if(!state.counts[keepMine].length)state.counts[keepMine]=["あなた"];}render();});}
 function vote(r){if(!state||state.closed||state.mine===r)return;
 if(state.mine){state.counts[state.mine].pop();}state.counts[r].push("");state.mine=r;render();
 call("vote_set",r).catch(function(e){document.getElementById("msg").textContent=e.message;});}
@@ -62,8 +62,9 @@ if(me){me.count=Math.max(0,me.count+d);if(me.count===0)state.externalBreakdown=s
 render();window._delta=d;
 call("ext_set").catch(function(e){document.getElementById("msg").textContent=e.message;});}
 document.getElementById("listBtn").onclick=function(){showList=!showList;render();};
+state={label:DATE==="test"?"【テスト】":"",deadlineHour:21,closed:false,mine:"",counts:{"参加":[],"不参加":[],"まだわからない":[]},external:0,externalBreakdown:[]};render();
 liff.init({liffId:LIFF_ID,withLoginOnExternalBrowser:true}).then(function(){
 if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}
-idToken=liff.getIDToken();return liff.getProfile().then(function(pr){window._myName=pr.displayName;return call("vote_get");}).catch(function(){return call("vote_get");});
+idToken=liff.getIDToken();return call("vote_get");
 }).catch(function(e){document.getElementById("title").textContent="読み込みに失敗しました";document.getElementById("msg").textContent=(e&&e.message)?e.message:String(e);});
 </script></body></html>
