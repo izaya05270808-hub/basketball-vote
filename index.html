@@ -65,6 +65,6 @@ document.getElementById("listBtn").onclick=function(){showList=!showList;render(
 state={label:DATE==="test"?"【テスト】":"",deadlineHour:21,closed:false,mine:"",counts:{"参加":[],"不参加":[],"まだわからない":[]},external:0,externalBreakdown:[]};render();
 liff.init({liffId:LIFF_ID,withLoginOnExternalBrowser:true}).then(function(){
 if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}
-idToken=liff.getIDToken();try{window._myName=JSON.parse(decodeURIComponent(escape(atob(idToken.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))))).name||"";}catch(e){}return call("vote_get");
+idToken=liff.getIDToken();try{window._myName=JSON.parse(decodeURIComponent(escape(atob(idToken.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))))).name||"";}catch(e){}return call("vote_get");liff.getProfile().then(function(pr){if(pr.displayName){window._myName=pr.displayName;render();}}).catch(function(){});
 }).catch(function(e){document.getElementById("title").textContent="読み込みに失敗しました";document.getElementById("msg").textContent=(e&&e.message)?e.message:String(e);});
 </script></body></html>
