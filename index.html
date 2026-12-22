@@ -40,7 +40,7 @@ document.getElementById("external").innerHTML=
 '<div style="font-size:25px;font-weight:800;min-width:58px;text-align:center">'+state.external+'人</div>'+
 '<button onclick="extChange(1)" style="width:46px;height:46px;border-radius:50%;border:none;background:#06c755;color:#fff;font-size:25px;font-weight:700">＋</button>'+
 '</div></div>'+
-'<div style="margin-top:10px">'+(state.externalBreakdown||[]).map(function(x){return '<span style="display:inline-block;background:#f0f0f0;border-radius:999px;padding:6px 13px;margin:3px;font-size:16px">'+esc(x.name)+'　'+x.count+'人</span>';}).join("")+'</div>'+
+'<div style="margin-top:10px">'+(state.externalBreakdown||[]).map(function(x){var h="";for(var i=1;i<=x.count;i++){h+='<span style="display:inline-block;background:#f0f0f0;border-radius:999px;padding:6px 13px;margin:3px;font-size:16px">'+esc(x.name)+i+'</span>';}return h;}).join("")+'</div>'+
 '<div style="font-size:17px;margin-top:12px">参加 '+state.counts["参加"].length+'人 ＋ 外部の人 '+state.external+'人 ＝ 合計 <span style="font-size:34px;font-weight:800">'+(state.counts["参加"].length+state.external)+'人</span></div></div>';
 document.getElementById("list").style.display=showList?"block":"none";
 document.getElementById("listBtn").textContent=showList?"一覧を閉じる":"一覧を表示";
