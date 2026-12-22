@@ -50,7 +50,7 @@ return '<div style="margin:12px 0"><div style="font-size:19px;font-weight:700">'
 return '<span style="display:inline-block;background:#f0f0f0;border-radius:999px;padding:7px 14px;margin:3px;font-size:17px">'+esc(name)+'</span>';}).join(""):'<span style="color:#999">まだいません</span>')+'</div></div>';}).join("");}}
 var _seq=0,_queue=Promise.resolve();function call(action,result){var mySeq=++_seq;_queue=_queue.then(function(){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},
 body:JSON.stringify({action:action,date:DATE,result:result||"",delta:window._delta||0,external:state?state.external:0,externalBreakdown:state?state.externalBreakdown:[],mine:state?state.mine:"",idToken:idToken})})
-.then(function(r){return r.json();}).then(function(d){if(mySeq!==_seq)return;if(d.error)throw new Error(d.error);var keepMine=state&&state.mine;state=d;if(keepMine&&!state.mine){state.mine=keepMine;if(!state.counts[keepMine].length)state.counts[keepMine]=["あなた"];}render();});});return _queue;}
+.then(function(r){return r.json();}).then(function(d){if(mySeq!==_seq)return;if(d.error)throw new Error(d.error);var keepMine=state&&state.mine;state=d;if(keepMine&&!state.mine){state.mine=keepMine;if(!state.counts[keepMine].length)state.counts[keepMine]=[window._myName||"あなた"];}render();});});return _queue;}
 function vote(r){if(!state||state.closed||state.mine===r)return;
 if(state.mine){state.counts[state.mine].pop();}state.counts[r].push("");state.mine=r;render();
 call("vote_set",r).catch(function(e){document.getElementById("msg").textContent=e.message;});}
@@ -65,6 +65,6 @@ document.getElementById("listBtn").onclick=function(){showList=!showList;render(
 state={label:DATE==="test"?"【テスト】":"",deadlineHour:21,closed:false,mine:"",counts:{"参加":[],"不参加":[],"まだわからない":[]},external:0,externalBreakdown:[]};render();
 liff.init({liffId:LIFF_ID,withLoginOnExternalBrowser:true}).then(function(){
 if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}
-idToken=liff.getIDToken();return call("vote_get");
+idToken=liff.getIDToken();try{window._myName=JSON.parse(decodeURIComponent(escape(atob(idToken.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))))).name||"";}catch(e){}return call("vote_get");
 }).catch(function(e){document.getElementById("title").textContent="読み込みに失敗しました";document.getElementById("msg").textContent=(e&&e.message)?e.message:String(e);});
 </script></body></html>
