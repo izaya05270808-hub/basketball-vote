@@ -17,7 +17,7 @@
 var LIFF_ID="2013306095-iFNkiopC";
 var API="https://script.google.com/macros/s/AKfycbwemS48zTnXLiAAcAesvDFpGRwvIsQgrAaEt5WTtAq5WCvNL___YX1uhtL4-NV67_yx8g/exec";
 var state=null,idToken="",showList=false;
-function dateParam(){var q=new URLSearchParams(location.search);var d=q.get("date");if(d)return d;var s=q.get("liff.state")||"";var m=s.match(/date=([0-9-]+|test)/);return m?m[1]:"";}
+function dateParam(){var q=new URLSearchParams(location.search);var d=q.get("date");if(d)return d;var s=q.get("liff.state")||"";try{s=decodeURIComponent(s);}catch(e){}var m=(s+" "+location.href).match(/date=([0-9]{4}-[0-9]{2}-[0-9]{2}|test)/);if(m)return m[1];var t=new Date();while(t.getDay()!==1)t.setDate(t.getDate()+1);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");}
 var DATE=dateParam();
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function render(){if(!state)return;
