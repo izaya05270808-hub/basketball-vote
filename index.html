@@ -48,7 +48,7 @@ if(showList){document.getElementById("list").innerHTML=["参加","不参加","�
 return '<div style="margin:12px 0"><div style="font-size:19px;font-weight:700">'+r+'　'+state.counts[r].length+'人</div>'+
 '<div style="margin-top:6px">'+(state.counts[r].length?state.counts[r].map(function(name){
 return '<span style="display:inline-block;background:#f0f0f0;border-radius:999px;padding:7px 14px;margin:3px;font-size:17px">'+esc(name)+'</span>';}).join(""):'<span style="color:#999">まだいません</span>')+'</div></div>';}).join("");}}
-var _seq=0,_queue=Promise.resolve();function call(action,result){var mySeq=++_seq;_queue=_queue.then(function(){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},
+var _seq=0,_queue=Promise.resolve();function call(action,result){var mySeq=++_seq;_queue=_queue.catch(function(){}).then(function(){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},
 body:JSON.stringify({action:action,date:DATE,result:result||"",delta:window._delta||0,external:state?state.external:0,externalBreakdown:state?state.externalBreakdown:[],mine:state?state.mine:"",idToken:idToken})})
 .then(function(r){return r.json();}).then(function(d){if(mySeq!==_seq)return;if(d.error)throw new Error(d.error);var keepMine=state&&state.mine;state=d;if(keepMine&&!state.mine){state.mine=keepMine;if(!state.counts[keepMine].length)state.counts[keepMine]=[window._myName||"あなた"];}render();});});return _queue;}
 function vote(r){if(!state||state.closed||state.mine===r)return;
@@ -65,6 +65,7 @@ document.getElementById("listBtn").onclick=function(){showList=!showList;render(
 state={label:DATE==="test"?"【テスト】":"",deadlineHour:21,closed:false,mine:"",counts:{"参加":[],"不参加":[],"まだわからない":[]},external:0,externalBreakdown:[]};render();
 liff.init({liffId:LIFF_ID,withLoginOnExternalBrowser:true}).then(function(){
 if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}
-idToken=liff.getIDToken();try{window._myName=JSON.parse(decodeURIComponent(escape(atob(idToken.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))))).name||"";}catch(e){}return call("vote_get");liff.getProfile().then(function(pr){if(pr.displayName){window._myName=pr.displayName;render();}}).catch(function(){});
+idToken=liff.getIDToken();try{window._myName=JSON.parse(decodeURIComponent(escape(atob(idToken.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))))).name||"";}catch(e){}
+var load=function(){call("vote_get").catch(function(){});};load();var _n=0;setInterval(function(){_n++;if(!state||!state.label||_n%5===0)load();},3000);return;liff.getProfile().then(function(pr){if(pr.displayName){window._myName=pr.displayName;render();}}).catch(function(){});
 }).catch(function(e){document.getElementById("title").textContent="読み込みに失敗しました";document.getElementById("msg").textContent=(e&&e.message)?e.message:String(e);});
 </script></body></html>
