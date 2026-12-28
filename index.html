@@ -62,7 +62,7 @@ if(me){me.count=Math.max(0,me.count+d);if(me.count===0)state.externalBreakdown=s
 render();window._delta=d;
 call("ext_set").catch(function(e){document.getElementById("msg").textContent=e.message;});}
 document.getElementById("listBtn").onclick=function(){showList=!showList;render();};
-state={label:DATE==="test"?"【テスト】":"",deadlineHour:21,closed:false,mine:"",counts:{"参加":[],"不参加":[],"まだわからない":[]},external:0,externalBreakdown:[]};render();
+state={label:DATE==="test"?"【テスト】":(function(){var p=DATE.split("-");return Number(p[1])+"月"+Number(p[2])+"日（月）";})(),deadlineHour:21,closed:false,mine:"",counts:{"参加":[],"不参加":[],"まだわからない":[]},external:0,externalBreakdown:[]};render();
 liff.init({liffId:LIFF_ID,withLoginOnExternalBrowser:true}).then(function(){
 if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}
 idToken=liff.getIDToken();try{window._myName=JSON.parse(decodeURIComponent(escape(atob(idToken.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))))).name||"";}catch(e){}
