@@ -8,6 +8,7 @@
 <div id="remain" style="text-align:center;color:#e5484d;font-weight:700;font-size:17px"></div>
 <h1 id="title" style="text-align:center;font-size:27px;line-height:1.4;margin:10px 0 22px">読み込み中…</h1>
 <div id="options"></div>
+<div id="actions"></div>
 <div id="external"></div>
 <button id="listBtn" style="display:block;width:100%;margin-top:20px;padding:16px;border:1px solid #ddd;border-radius:12px;background:#fff;font-size:18px;font-weight:700">一覧を表示</button>
 <div id="list" style="display:none;margin-top:16px"></div>
@@ -16,7 +17,7 @@
 <script>
 var LIFF_ID="2013306095-iFNkiopC";
 var API="https://script.google.com/macros/s/AKfycbwemS48zTnXLiAAcAesvDFpGRwvIsQgrAaEt5WTtAq5WCvNL___YX1uhtL4-NV67_yx8g/exec";
-var state=null,idToken="",showList=false;
+var state=null,idToken="",showList=false,selected="",submittedMine="";var LABEL={"参加":"いく","不参加":"いかない","まだわからない":"まだわからない"};
 function dateParam(){var q=new URLSearchParams(location.search);var d=q.get("date");if(d)return d;var s=q.get("liff.state")||"";try{s=decodeURIComponent(s);}catch(e){}var m=(s+" "+location.href).match(/date=([0-9]{4}-[0-9]{2}-[0-9]{2}|test)/);if(m)return m[1];var t=new Date();while(t.getDay()!==1)t.setDate(t.getDate()+1);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");}
 var DATE=dateParam();
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
@@ -25,12 +26,16 @@ document.getElementById("title").textContent=state.label+"のバスケに参加�
 document.getElementById("remain").textContent=state.closed?"締め切りました":"締め切り "+state.deadlineHour+":00";
 var total=0;["参加","不参加","まだわからない"].forEach(function(r){total+=state.counts[r].length;});
 document.getElementById("options").innerHTML=["参加","不参加","まだわからない"].map(function(r){
-var n=state.counts[r].length,pct=total?Math.round(n/total*100):0,mine=state.mine===r;
+var n=state.counts[r].length,pct=total?Math.round(n/total*100):0,mine=(selected||state.mine)===r;
 return '<div onclick="vote(\''+r+'\')" style="display:flex;align-items:center;gap:14px;padding:14px 0;cursor:pointer">'+
 '<span style="width:32px;height:32px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;'+
 (mine?"background:#e5484d;color:#fff":"border:2px solid #ccc;color:transparent")+'">✓</span>'+
 '<div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:20px"><span>'+r+'</span><span>'+n+'</span></div>'+
 '<div style="height:7px;background:#eee;margin-top:8px"><div style="width:'+pct+'%;height:100%;background:'+(mine?"#e5484d":"#9aa0a6")+'"></div></div></div></div>';}).join("");
+document.getElementById("actions").innerHTML=state.cancelled?'<div style="text-align:center;font-size:20px;font-weight:800;color:#e5484d;margin:18px 0">この日は中止になりました</div>':
+'<div style="display:flex;gap:12px;margin:18px 0 4px">'+
+'<button onclick="closeVote()" style="flex:1;padding:16px;border:none;border-radius:12px;background:#5b6472;color:#fff;font-size:18px;font-weight:700">投票を終了</button>'+
+'<button onclick="submitVote()" style="flex:1;padding:16px;border:none;border-radius:12px;background:#06c755;color:#fff;font-size:18px;font-weight:700">'+(submittedMine?"再投票":"投票する")+'</button></div>';
 document.getElementById("external").innerHTML=
 '<div style="margin:16px 0 6px;padding-top:14px;border-top:1px solid #ddd">'+
 '<div style="display:flex;align-items:center;justify-content:space-between">'+
@@ -45,15 +50,20 @@ document.getElementById("external").innerHTML=
 document.getElementById("list").style.display=showList?"block":"none";
 document.getElementById("listBtn").textContent=showList?"一覧を閉じる":"一覧を表示";
 if(showList){document.getElementById("list").innerHTML=["参加","不参加","まだわからない"].map(function(r){
-return '<div style="margin:12px 0"><div style="font-size:19px;font-weight:700">'+r+'　'+state.counts[r].length+'人</div>'+
+return '<div style="margin:12px 0"><div style="font-size:19px;font-weight:700">'+LABEL[r]+'　'+state.counts[r].length+'人</div>'+
 '<div style="margin-top:6px">'+(state.counts[r].length?state.counts[r].map(function(name){
 return '<span style="display:inline-block;background:#f0f0f0;border-radius:999px;padding:7px 14px;margin:3px;font-size:17px">'+esc(name)+'</span>';}).join(""):'<span style="color:#999">まだいません</span>')+'</div></div>';}).join("");}}
 var _seq=0,_queue=Promise.resolve();function call(action,result){var mySeq=(action==="vote_get")?_seq:++_seq;var run=function(){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},
 body:JSON.stringify({action:action,date:DATE,result:result||"",delta:window._delta||0,external:state?state.external:0,externalBreakdown:state?state.externalBreakdown:[],mine:state?state.mine:"",idToken:idToken})})
-.then(function(r){return r.json();}).then(function(d){if(mySeq!==_seq)return;if(d.error)throw new Error(d.error);var keepMine=state&&state.mine;state=d;window._loaded=true;if(keepMine&&!state.mine){state.mine=keepMine;if(!state.counts[keepMine].length)state.counts[keepMine]=[window._myName||"あなた"];}render();});};if(action==="vote_get"){_queue=_queue.catch(function(){}).then(run);return _queue;}return run();}
-function vote(r){if(!state||state.closed||state.mine===r)return;
-if(state.mine){state.counts[state.mine].pop();}state.counts[r].push("");state.mine=r;render();
-call("vote_set",r).catch(function(e){document.getElementById("msg").textContent=e.message;});}
+.then(function(r){return r.json();}).then(function(d){if(mySeq!==_seq)return;if(d.error)throw new Error(d.error);var keepMine=state&&state.mine;state=d;window._loaded=true;if(!selected){selected=d.mine||"";}submittedMine=d.mine||submittedMine;if(keepMine&&!state.mine){state.mine=keepMine;if(!state.counts[keepMine].length)state.counts[keepMine]=[window._myName||"あなた"];}render();});};if(action==="vote_get"){_queue=_queue.catch(function(){}).then(run);return _queue;}return run();}
+function vote(r){if(!state||state.closed||state.cancelled)return;selected=r;render();}
+function submitVote(){if(!selected){document.getElementById("msg").textContent="いく・いかない・まだわからないのどれかを選んでください";return;}
+var r=selected;call("vote_set",r).then(function(){submittedMine=r;selected=r;render();document.getElementById("msg").textContent="投票しました";}).catch(function(e){document.getElementById("msg").textContent=e.message;});}
+function closeVote(){var o=document.createElement("div");o.id="confirmBox";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:99";
+o.innerHTML='<div style="background:#fff;border-radius:16px;padding:24px;width:82%;max-width:340px;text-align:center"><div style="font-size:19px;font-weight:700;margin-bottom:20px">本当に投票を終了しますか？？</div><div style="display:flex;gap:12px"><button id="cfNo" style="flex:1;padding:14px;border:1px solid #ddd;border-radius:12px;background:#fff;font-size:17px;font-weight:700">いいえ</button><button id="cfYes" style="flex:1;padding:14px;border:none;border-radius:12px;background:#e5484d;color:#fff;font-size:17px;font-weight:700">はい</button></div></div>';
+document.body.appendChild(o);
+document.getElementById("cfNo").onclick=function(){o.remove();};
+document.getElementById("cfYes").onclick=function(){o.remove();call("vote_close").then(function(){render();document.getElementById("msg").textContent="中止として記録しました";}).catch(function(e){document.getElementById("msg").textContent=e.message;});};}
 function extChange(d){if(!state)return;state.external=Math.max(0,state.external+d);
 state.externalBreakdown=state.externalBreakdown||[];
 var myName=window._myName||"あなた";var me=state.externalBreakdown.filter(function(x){return x.name===myName;})[0];
